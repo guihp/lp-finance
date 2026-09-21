@@ -1,4 +1,9 @@
+import { useState } from "react";
+import LegalModal, { type LegalDoc } from "@/components/LegalModal";
+
 export default function Footer() {
+  const [legalDoc, setLegalDoc] = useState<LegalDoc | null>(null);
+
   return (
     <footer className="bg-white border-t border-gray-100 py-12 px-4">
       <div className="max-w-5xl mx-auto">
@@ -32,11 +37,33 @@ export default function Footer() {
             © 2026 IAFÉ Finance. Todos os direitos reservados.
           </p>
           <div className="flex gap-4 text-xs text-gray-400">
-            <a href="#" className="hover:text-purple-700 transition-colors">Termos de uso</a>
-            <a href="#" className="hover:text-purple-700 transition-colors">Privacidade</a>
+            <button
+              type="button"
+              onClick={() => setLegalDoc("terms")}
+              className="hover:text-purple-700 transition-colors"
+              data-testid="footer-terms"
+            >
+              Termos de uso
+            </button>
+            <button
+              type="button"
+              onClick={() => setLegalDoc("privacy")}
+              className="hover:text-purple-700 transition-colors"
+              data-testid="footer-privacy"
+            >
+              Política de privacidade
+            </button>
           </div>
         </div>
       </div>
+
+      <LegalModal
+        open={legalDoc !== null}
+        onOpenChange={(open) => {
+          if (!open) setLegalDoc(null);
+        }}
+        doc={legalDoc}
+      />
     </footer>
   );
 }
