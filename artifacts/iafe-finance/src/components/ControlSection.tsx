@@ -32,11 +32,18 @@ export default function ControlSection() {
         </div>
 
         <div className="relative rounded-2xl overflow-hidden shadow-2xl">
-          <img
-            src="/controle-photo.png"
-            alt="Controle financeiro com IAFÉ"
-            className="w-full h-full object-cover"
-          />
+          <picture>
+            <source srcSet="/controle-photo.webp" type="image/webp" />
+            <img
+              src="/controle-photo.jpg"
+              alt="Controle financeiro com IAFÉ"
+              width={1200}
+              height={900}
+              loading="lazy"
+              decoding="async"
+              className="w-full h-full object-cover"
+            />
+          </picture>
         </div>
       </div>
     </section>

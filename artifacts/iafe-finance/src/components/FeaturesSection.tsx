@@ -1,3 +1,6 @@
+import type { CSSProperties, ReactNode } from "react";
+import LazyVideo from "@/components/LazyVideo";
+
 function FeatureBlock({
   title,
   description,
@@ -7,22 +10,20 @@ function FeatureBlock({
   title: string;
   description: string[];
   imageLeft?: boolean;
-  imagePlaceholder: React.ReactNode;
+  imagePlaceholder: ReactNode;
 }) {
   const textCol = (
     <div className="flex flex-col justify-center">
       <h3 className="text-3xl font-black text-white mb-4">{title}</h3>
       {description.map((d, i) => (
-        <p key={i} className="text-white/90 text-base leading-relaxed mb-3">{d}</p>
+        <p key={i} className="text-white/90 text-base leading-relaxed mb-3">
+          {d}
+        </p>
       ))}
     </div>
   );
 
-  const imgCol = (
-    <div className="rounded-2xl overflow-hidden shadow-xl">
-      {imagePlaceholder}
-    </div>
-  );
+  const imgCol = <div className="rounded-2xl overflow-hidden shadow-xl">{imagePlaceholder}</div>;
 
   return (
     <div className="grid md:grid-cols-2 gap-10 items-center mb-16">
@@ -41,66 +42,26 @@ function FeatureBlock({
   );
 }
 
+const videoStyle: CSSProperties = {
+  width: "100%",
+  borderRadius: 12,
+  display: "block",
+  boxShadow: "0 8px 32px rgba(0,0,0,0.25)",
+};
+
 function DashboardVisual() {
-  return (
-    <video
-      src="/video-visual-intuitivo.mp4"
-      autoPlay
-      loop
-      muted
-      playsInline
-      style={{
-        width: "100%",
-        borderRadius: 12,
-        display: "block",
-        boxShadow: "0 8px 32px rgba(0,0,0,0.25)",
-      }}
-    />
-  );
+  return <LazyVideo src="/video-visual-intuitivo.mp4" style={videoStyle} />;
 }
 
 function AutomationVisual() {
-  return (
-    <video
-      src="/video-automacao-total.mov"
-      autoPlay
-      loop
-      muted
-      playsInline
-      style={{
-        width: "100%",
-        borderRadius: 12,
-        display: "block",
-        boxShadow: "0 8px 32px rgba(0,0,0,0.25)",
-      }}
-    />
-  );
+  return <LazyVideo src="/video-automacao-total.mp4" style={videoStyle} />;
 }
 
 function PainelVisual() {
-  return (
-    <video
-      src="/video-painel-organizado.mov"
-      autoPlay
-      loop
-      muted
-      playsInline
-      style={{
-        width: "100%",
-        borderRadius: 12,
-        display: "block",
-        boxShadow: "0 8px 32px rgba(0,0,0,0.25)",
-      }}
-    />
-  );
+  return <LazyVideo src="/video-painel-organizado.mp4" style={videoStyle} />;
 }
 
 export default function FeaturesSection() {
-  const scrollTo = (id: string) => {
-    const el = document.getElementById(id);
-    if (el) el.scrollIntoView({ behavior: "smooth" });
-  };
-
   return (
     <section className="bg-[#7B2FBE] py-20 px-4">
       <div className="max-w-5xl mx-auto">

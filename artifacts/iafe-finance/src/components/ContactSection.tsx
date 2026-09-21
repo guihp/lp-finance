@@ -157,13 +157,26 @@ export default function ContactSection() {
           style={{ background: "linear-gradient(135deg, #7B2FBE 0%, #9333EA 50%, #6D28D9 100%)" }}
         >
           <div className="grid md:grid-cols-2 items-stretch gap-0">
-            <div className="relative min-h-[260px] overflow-hidden pt-8 md:min-h-0 md:pt-10">
-              <img
-                src="/feh-agente2.png"
-                alt="FÊH assistente"
-                className="pointer-events-none absolute bottom-0 left-1/2 -translate-x-1/2 block h-[94%] w-auto max-w-[92%] object-contain object-bottom"
-                style={{ filter: "drop-shadow(0 12px 40px rgba(109,40,217,0.5))" }}
-              />
+            <div className="relative flex items-end justify-center overflow-hidden px-4 pt-8 pb-0 md:min-h-[420px] md:px-2 md:pt-10">
+              <picture className="pointer-events-none relative z-0 block w-full max-w-[280px] sm:max-w-[300px] md:absolute md:bottom-0 md:left-1/2 md:max-w-[92%] md:w-auto md:h-[96%] md:-translate-x-1/2">
+                <source srcSet="/feh-agente2.webp" type="image/webp" />
+                <img
+                  src="/feh-agente2.png"
+                  alt="FÊH assistente"
+                  width={900}
+                  height={1125}
+                  loading="lazy"
+                  decoding="async"
+                  className="block h-full w-full object-contain object-bottom"
+                  style={{
+                    filter: "drop-shadow(0 12px 40px rgba(109,40,217,0.5))",
+                    WebkitMaskImage:
+                      "linear-gradient(to bottom, #000 72%, rgba(0,0,0,0.55) 88%, transparent 100%)",
+                    maskImage:
+                      "linear-gradient(to bottom, #000 72%, rgba(0,0,0,0.55) 88%, transparent 100%)",
+                  }}
+                />
+              </picture>
             </div>
 
             <div className="p-8 md:p-10 flex flex-col justify-center">

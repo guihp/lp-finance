@@ -7,11 +7,11 @@ const AUTOPLAY_MS = 5000;
 const EASING = "cubic-bezier(0.22, 1, 0.36, 1)";
 
 const slides = [
-  { id: 1, src: "/phone-slides/slide-1.png", alt: "Registro de Pix e conta de luz via WhatsApp" },
-  { id: 2, src: "/phone-slides/slide-2.png", alt: "Registro de despesas por áudio no WhatsApp" },
-  { id: 3, src: "/phone-slides/slide-3.png", alt: "Registro de orçamento de manutenção veicular" },
-  { id: 4, src: "/phone-slides/slide-4.jpg", alt: "Confirmação de lançamentos financeiros no WhatsApp" },
-  { id: 5, src: "/phone-slides/slide-5.png", alt: "Controle de gastos pelo WhatsApp com a FÊH" },
+  { id: 1, src: "/phone-slides/slide-1.webp", fallback: "/phone-slides/slide-1.jpg", alt: "Registro de Pix e conta de luz via WhatsApp" },
+  { id: 2, src: "/phone-slides/slide-2.webp", fallback: "/phone-slides/slide-2.jpg", alt: "Registro de despesas por áudio no WhatsApp" },
+  { id: 3, src: "/phone-slides/slide-3.webp", fallback: "/phone-slides/slide-3.jpg", alt: "Registro de orçamento de manutenção veicular" },
+  { id: 4, src: "/phone-slides/slide-4.webp", fallback: "/phone-slides/slide-4.jpg", alt: "Confirmação de lançamentos financeiros no WhatsApp" },
+  { id: 5, src: "/phone-slides/slide-5.webp", fallback: "/phone-slides/slide-5.jpg", alt: "Controle de gastos pelo WhatsApp com a FÊH" },
 ];
 
 function getOffset(slideIndex: number, activeIndex: number, total: number): number {
@@ -35,12 +35,14 @@ function phoneStyle(offset: number) {
 
 function IPhoneMockup({
   src,
+  fallback,
   alt,
   offset,
   instant,
   fadingIn,
 }: {
   src: string;
+  fallback: string;
   alt: string;
   offset: number;
   instant: boolean;
@@ -63,20 +65,24 @@ function IPhoneMockup({
           transition,
         }}
       >
-        <img
-          src={src}
-          alt={alt}
-          draggable={false}
-          decoding="async"
-          className="block h-full w-full object-cover object-top"
-          style={{
-            borderRadius: 40,
-            imageRendering: "auto",
-            WebkitBackfaceVisibility: "hidden",
-            backfaceVisibility: "hidden",
-            transform: isCenter ? "translateZ(0)" : undefined,
-          }}
-        />
+        <picture>
+          <source srcSet={src} type="image/webp" />
+          <img
+            src={fallback}
+            alt={alt}
+            draggable={false}
+            decoding="async"
+            loading={isCenter ? "eager" : "lazy"}
+            className="block h-full w-full object-cover object-top"
+            style={{
+              borderRadius: 40,
+              imageRendering: "auto",
+              WebkitBackfaceVisibility: "hidden",
+              backfaceVisibility: "hidden",
+              transform: isCenter ? "translateZ(0)" : undefined,
+            }}
+          />
+        </picture>
       </div>
     </div>
   );
@@ -223,6 +229,7 @@ export default function HeroSection() {
                 >
                   <IPhoneMockup
                     src={slide.src}
+                    fallback={slide.fallback}
                     alt={slide.alt}
                     offset={offset}
                     instant={instant}
