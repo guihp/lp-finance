@@ -1,51 +1,26 @@
-import type { CSSProperties } from "react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 
-type LazyVideoProps = {
-  src: string;
-  className?: string;
-  style?: CSSProperties;
-};
-
-/** Loads and plays video only when near the viewport — avoids blocking first paint. */
-export default function LazyVideo({ src, className, style }: LazyVideoProps) {
+/** Vídeo pesado: só baixa e toca quando entra na tela; pausa quando sai. */
+export default function LazyVideo({ src, className }: { src: string; className?: string }) {
   const ref = useRef<HTMLVideoElement>(null);
-  const [active, setActive] = useState(false);
 
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-
     const io = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) {
-          setActive(true);
-          io.disconnect();
+          if (!el.getAttribute("src")) el.src = src;
+          el.play().catch(() => {});
+        } else {
+          el.pause();
         }
       },
-      { rootMargin: "200px 0px", threshold: 0.01 },
+      { threshold: 0.25 },
     );
-
     io.observe(el);
     return () => io.disconnect();
-  }, []);
+  }, [src]);
 
-  useEffect(() => {
-    if (!active || !ref.current) return;
-    void ref.current.play().catch(() => {});
-  }, [active]);
-
-  return (
-    <video
-      ref={ref}
-      src={active ? src : undefined}
-      className={className}
-      style={style}
-      muted
-      loop
-      playsInline
-      preload="none"
-      controls={false}
-    />
-  );
+  return <video ref={ref} className={className} muted loop playsInline preload="none" />;
 }

@@ -1,79 +1,11 @@
 import { useEffect, useRef, useState } from "react";
+import { ArrowRight, CheckCircle2, Loader2 } from "lucide-react";
+import { FaWhatsapp } from "react-icons/fa";
+import Reveal from "@/components/Reveal";
+import { AUTH_URL, CONTACT_WEBHOOK_URL, IS_PREVIEW, WHATSAPP_NUMBER, WHATSAPP_URL } from "@/lib/site";
 
-const WHATSAPP_NUMBER = "5519991679072";
-const WEBHOOK_URL =
-  "https://n8n-sgo8ksokg404ocg8sgc4sooc.vemprajogo.com/webhook/Leads-LP-finance";
-const DEBOUNCE_MS = 900;
-
-type LeadEvent = "preenchimento_parcial" | "envio_formulario";
-
-type LeadPayload = {
-  evento: LeadEvent;
-  sessao_id: string;
-  origem: string;
-  timestamp: string;
-  pagina: string;
-  lead: {
-    nome: string;
-    whatsapp: string;
-    mensagem: string;
-  };
-  campos_preenchidos: {
-    nome: boolean;
-    whatsapp: boolean;
-    mensagem: boolean;
-  };
-  completo: boolean;
-};
-
-function createSessionId() {
-  if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
-    return crypto.randomUUID();
-  }
-  return `lead-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
-}
-
-function buildPayload(
-  name: string,
-  phone: string,
-  message: string,
-  evento: LeadEvent,
-  sessionId: string,
-): LeadPayload {
-  const nome = name.trim();
-  const whatsapp = phone.trim();
-  const mensagem = message.trim();
-
-  return {
-    evento,
-    sessao_id: sessionId,
-    origem: "LP IAFÉ Finance",
-    timestamp: new Date().toISOString(),
-    pagina: typeof window !== "undefined" ? window.location.href : "",
-    lead: { nome, whatsapp, mensagem },
-    campos_preenchidos: {
-      nome: nome.length > 0,
-      whatsapp: whatsapp.length > 0,
-      mensagem: mensagem.length > 0,
-    },
-    completo: nome.length > 0 && whatsapp.length > 0,
-  };
-}
-
-function buildWhatsAppText(nome: string, whatsapp: string, mensagem: string) {
-  const parts = [`Olá! Me chamo ${nome}.`, `Meu WhatsApp: ${whatsapp}.`];
-  if (mensagem) parts.push(mensagem);
-  return parts.join("\n");
-}
-
-async function sendLead(payload: LeadPayload, options?: { keepalive?: boolean }) {
-  await fetch(WEBHOOK_URL, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload),
-    keepalive: options?.keepalive,
-  });
-}
+const field =
+  "w-full rounded-xl border border-white/15 bg-white/10 px-4 py-3.5 text-[15px] text-white placeholder-white/45 outline-none transition focus:border-white/50 focus:bg-white/15";
 
 export default function ContactSection() {
   const [name, setName] = useState("");
@@ -82,166 +14,222 @@ export default function ContactSection() {
   const [sent, setSent] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [waLink, setWaLink] = useState("");
 
-  const sessionIdRef = useRef(createSessionId());
-  const lastPartialKeyRef = useRef("");
+  const sessionId = useRef(
+    typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `lead-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`,
+  );
+  const lastPartial = useRef("");
 
+  const buildPayload = (evento: string) => ({
+    evento,
+    sessao_id: sessionId.current,
+    origem: "LP IAFÉ Finance",
+    timestamp: new Date().toISOString(),
+    pagina: typeof window !== "undefined" ? window.location.href : "",
+    lead: { nome: name.trim(), whatsapp: phone.trim(), mensagem: message.trim() },
+    campos_preenchidos: { nome: !!name.trim(), whatsapp: !!phone.trim(), mensagem: !!message.trim() },
+    completo: !!name.trim() && !!phone.trim(),
+  });
+
+  const post = (payload: object) =>
+    fetch(CONTACT_WEBHOOK_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+
+  // Preenchimento parcial (mesmo comportamento do site atual): registra o lead mesmo sem envio
   useEffect(() => {
-    const nome = name.trim();
-    const whatsapp = phone.trim();
-    const mensagem = message.trim();
-
-    if (!nome && !whatsapp && !mensagem) return;
-
-    const timer = window.setTimeout(() => {
-      const payload = buildPayload(name, phone, message, "preenchimento_parcial", sessionIdRef.current);
-      const partialKey = JSON.stringify(payload.lead);
-
-      if (partialKey === lastPartialKeyRef.current) return;
-      lastPartialKeyRef.current = partialKey;
-
-      sendLead(payload).catch(() => {});
-    }, DEBOUNCE_MS);
-
-    return () => window.clearTimeout(timer);
-  }, [name, phone, message]);
+    if (IS_PREVIEW || sent || (!name.trim() && !phone.trim() && !message.trim())) return;
+    const id = window.setTimeout(() => {
+      const payload = buildPayload("preenchimento_parcial");
+      const key = JSON.stringify(payload.lead);
+      if (key === lastPartial.current) return;
+      lastPartial.current = key;
+      post(payload).catch(() => {});
+    }, 900);
+    return () => window.clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [name, phone, message, sent]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
 
-    const nome = name.trim();
-    const whatsapp = phone.trim();
-    const mensagem = message.trim();
-
-    if (!nome || !whatsapp) {
-      setError("Nome e WhatsApp são obrigatórios.");
+    if (!name.trim() || !phone.trim()) {
+      setError("Preencha seu nome e WhatsApp para continuarmos.");
       return;
     }
 
-    setLoading(true);
+    const text = `Olá! Me chamo ${name.trim()}. Meu WhatsApp: ${phone.trim()}. ${message.trim() || "Quero conhecer a IAFÉ Finance."}`;
 
-    const payload = buildPayload(name, phone, message, "envio_formulario", sessionIdRef.current);
-
-    try {
-      await sendLead(payload);
-    } catch {
-      setError("Não foi possível registrar seu contato. Tente novamente.");
+    if (!IS_PREVIEW) {
+      setLoading(true);
+      try {
+        const res = await post(buildPayload("envio_formulario"));
+        if (!res.ok) throw new Error(String(res.status));
+      } catch {
+        setError("Não foi possível registrar seu contato. Tente novamente ou chame no WhatsApp.");
+        setLoading(false);
+        return;
+      }
       setLoading(false);
-      return;
     }
 
-    const waText = buildWhatsAppText(nome, whatsapp, mensagem);
-    window.open(
-      `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(waText)}`,
-      "_blank",
-      "noopener,noreferrer",
-    );
-
-    setLoading(false);
+    setWaLink(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`);
     setSent(true);
-    setName("");
-    setPhone("");
-    setMessage("");
-    lastPartialKeyRef.current = "";
-    sessionIdRef.current = createSessionId();
-
-    window.setTimeout(() => setSent(false), 4000);
+    lastPartial.current = "";
+    sessionId.current =
+      typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `lead-${Date.now()}`;
   };
 
   return (
-    <section className="bg-white py-20 px-4">
-      <div className="max-w-4xl mx-auto">
-        <div
-          className="rounded-3xl overflow-hidden shadow-2xl"
-          style={{ background: "linear-gradient(135deg, #7B2FBE 0%, #9333EA 50%, #6D28D9 100%)" }}
-        >
-          <div className="grid md:grid-cols-2 items-stretch gap-0">
-            <div className="relative flex items-end justify-center overflow-hidden px-4 pt-8 pb-0 md:min-h-[420px] md:px-2 md:pt-10">
-              <picture className="pointer-events-none relative z-0 block w-full max-w-[280px] sm:max-w-[300px] md:absolute md:bottom-0 md:left-1/2 md:max-w-[92%] md:w-auto md:h-[96%] md:-translate-x-1/2">
-                <source srcSet="/feh-agente2.webp" type="image/webp" />
-                <img
-                  src="/feh-agente2.png"
-                  alt="FÊH assistente"
-                  width={900}
-                  height={1125}
-                  loading="lazy"
-                  decoding="async"
-                  className="block h-full w-full object-contain object-bottom"
-                  style={{
-                    filter: "drop-shadow(0 12px 40px rgba(109,40,217,0.5))",
-                    WebkitMaskImage:
-                      "linear-gradient(to bottom, #000 72%, rgba(0,0,0,0.55) 88%, transparent 100%)",
-                    maskImage:
-                      "linear-gradient(to bottom, #000 72%, rgba(0,0,0,0.55) 88%, transparent 100%)",
-                  }}
-                />
-              </picture>
-            </div>
+    <section id="contato" className="relative overflow-hidden bg-brand-950 py-24 text-white">
+      <div className="pointer-events-none absolute -left-32 top-0 h-[28rem] w-[28rem] rounded-full bg-brand-600/30 blur-3xl" aria-hidden />
+      <div className="pointer-events-none absolute -right-32 bottom-0 h-[28rem] w-[28rem] rounded-full bg-fuchsia-500/15 blur-3xl" aria-hidden />
 
-            <div className="p-8 md:p-10 flex flex-col justify-center">
-              <h2 className="text-3xl font-black text-white mb-2">Fale com a gente</h2>
-              <p className="text-white/80 text-sm mb-7 leading-relaxed">
-                Comunique-se pelo WhatsApp para dúvidas ou atendimento personalizado.
-              </p>
+      <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-5 sm:px-8 lg:grid-cols-2 lg:gap-16">
+        <Reveal>
+          <h2 className="text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl lg:text-5xl">
+            Assuma o comando da sua <span className="text-brand-300">vida financeira</span> hoje.
+          </h2>
+          <p className="mt-5 max-w-lg text-lg leading-relaxed text-brand-100/80">
+            Comece agora ou deixe seu contato: nossa equipe responde pelo WhatsApp para tirar dúvidas e
+            oferecer atendimento personalizado.
+          </p>
 
-              <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
+          <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+            <a
+              href={AUTH_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="group inline-flex items-center justify-center gap-2 rounded-full bg-white px-8 py-4 font-semibold text-brand-700 shadow-lift transition hover:-translate-y-0.5 hover:bg-brand-50"
+              data-testid="final-cta"
+            >
+              Começar agora
+              <ArrowRight size={18} className="transition group-hover:translate-x-1" />
+            </a>
+            <a
+              href={WHATSAPP_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center justify-center gap-2 rounded-full border border-white/25 px-7 py-4 font-semibold text-white transition hover:bg-white/10"
+            >
+              <FaWhatsapp size={18} className="text-[#25d366]" />
+              Chamar no WhatsApp
+            </a>
+          </div>
+        </Reveal>
+
+        <Reveal delay={0.1}>
+          <div className="rounded-3xl border border-white/10 bg-white/[0.06] p-7 shadow-2xl backdrop-blur-xl sm:p-9">
+            <h3 className="text-xl font-bold">Fale com a gente</h3>
+            <p className="mt-1.5 text-sm text-brand-100/70">Respondemos pelo WhatsApp.</p>
+
+            {sent ? (
+              <div
+                className="mt-8 flex flex-col items-center gap-3 rounded-2xl bg-white/10 px-6 py-12 text-center"
+                role="status"
+              >
+                <CheckCircle2 size={44} className="text-emerald-400" />
+                <p className="text-lg font-bold">Recebemos seu contato!</p>
+                <p className="text-sm text-brand-100/80">
+                  {waLink ? "Continue a conversa direto no WhatsApp:" : "Em breve falamos com você pelo WhatsApp."}
+                </p>
+                {waLink && (
+                  <>
+                    <a
+                      href={waLink}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="mt-1 inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-bold text-brand-700 shadow-lift transition hover:bg-brand-50"
+                    >
+                      <FaWhatsapp size={18} className="text-[#25d366]" /> Abrir WhatsApp
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSent(false);
+                        setWaLink("");
+                        setName("");
+                        setPhone("");
+                        setMessage("");
+                      }}
+                      className="text-xs text-brand-100/60 underline"
+                    >
+                      Enviar outra mensagem
+                    </button>
+                  </>
+                )}
+              </div>
+            ) : (
+              <form onSubmit={handleSubmit} className="mt-6 flex flex-col gap-4" noValidate>
                 <div>
-                  <label className="text-white/80 text-xs font-semibold mb-1 block">
-                    Nome <span className="text-yellow-300">*</span>
+                  <label htmlFor="c-name" className="mb-1.5 block text-xs font-semibold text-brand-100/80">
+                    Nome <span className="text-amber-300">*</span>
                   </label>
                   <input
+                    id="c-name"
                     type="text"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder="Seu nome"
-                    required
-                    className="w-full bg-white/95 text-gray-800 rounded-lg px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-white/50 placeholder-gray-400"
+                    autoComplete="name"
+                    className={field}
                     data-testid="contact-name"
                   />
                 </div>
                 <div>
-                  <label className="text-white/80 text-xs font-semibold mb-1 block">
-                    WhatsApp <span className="text-yellow-300">*</span>
+                  <label htmlFor="c-phone" className="mb-1.5 block text-xs font-semibold text-brand-100/80">
+                    WhatsApp <span className="text-amber-300">*</span>
                   </label>
                   <input
+                    id="c-phone"
                     type="tel"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
-                    placeholder="(11) 9 7535-9520"
-                    required
-                    className="w-full bg-white/95 text-gray-800 rounded-lg px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-white/50 placeholder-gray-400"
+                    placeholder="(11) 9 9999-9999"
+                    autoComplete="tel"
+                    className={field}
                     data-testid="contact-phone"
                   />
                 </div>
                 <div>
-                  <label className="text-white/80 text-xs font-semibold mb-1 block">Mensagem</label>
+                  <label htmlFor="c-msg" className="mb-1.5 block text-xs font-semibold text-brand-100/80">
+                    Mensagem
+                  </label>
                   <textarea
+                    id="c-msg"
                     value={message}
                     onChange={(e) => setMessage(e.target.value)}
-                    placeholder="Como podemos te ajudar?"
+                    placeholder="Como podemos ajudar?"
                     rows={4}
-                    className="w-full bg-white/95 text-gray-800 rounded-lg px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-white/50 placeholder-gray-400 resize-none"
+                    className={`${field} resize-none`}
                     data-testid="contact-message"
                   />
                 </div>
 
-                {error && (
-                  <p className="text-yellow-300 text-xs font-semibold -mt-1">{error}</p>
-                )}
+                {error && <p className="-mt-1 text-sm font-semibold text-amber-300">{error}</p>}
 
                 <button
                   type="submit"
-                  disabled={loading || sent}
-                  className="w-full bg-purple-900 hover:bg-purple-950 disabled:opacity-70 text-white font-bold py-3.5 rounded-lg text-sm transition-colors"
+                  disabled={loading}
+                  className="mt-1 inline-flex items-center justify-center gap-2 rounded-full bg-brand-500 py-4 font-bold text-white shadow-lift transition hover:bg-brand-400 disabled:opacity-70"
                   data-testid="contact-submit"
                 >
-                  {sent ? "✓ Enviado!" : loading ? "Enviando..." : "Enviar"}
+                  {loading ? (
+                    <>
+                      <Loader2 size={18} className="animate-spin" /> Enviando…
+                    </>
+                  ) : (
+                    "Enviar mensagem"
+                  )}
                 </button>
               </form>
-            </div>
+            )}
           </div>
-        </div>
+        </Reveal>
       </div>
     </section>
   );

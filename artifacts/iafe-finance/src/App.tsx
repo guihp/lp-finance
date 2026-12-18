@@ -4,6 +4,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/not-found";
 import Home from "@/pages/home";
+import { IS_PREVIEW } from "@/lib/site";
 
 const queryClient = new QueryClient();
 
@@ -17,6 +18,9 @@ function Router() {
 }
 
 function App() {
+  // Prévia em artefato: página única, sem rotas (o endereço do quadro não é "/")
+  if (IS_PREVIEW) return <Home />;
+
   return (
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>

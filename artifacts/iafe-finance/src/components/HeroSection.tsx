@@ -1,283 +1,117 @@
-import { useState, useEffect, useRef, useCallback } from "react";
-
-const AUTH_URL = "https://financas.iafeoficial.com/auth";
-
-const TRANSITION_MS = 900;
-const AUTOPLAY_MS = 5000;
-const EASING = "cubic-bezier(0.22, 1, 0.36, 1)";
-
-const slides = [
-  { id: 1, src: "/phone-slides/slide-1.webp", fallback: "/phone-slides/slide-1.jpg", alt: "Registro de Pix e conta de luz via WhatsApp" },
-  { id: 2, src: "/phone-slides/slide-2.webp", fallback: "/phone-slides/slide-2.jpg", alt: "Registro de despesas por áudio no WhatsApp" },
-  { id: 3, src: "/phone-slides/slide-3.webp", fallback: "/phone-slides/slide-3.jpg", alt: "Registro de orçamento de manutenção veicular" },
-  { id: 4, src: "/phone-slides/slide-4.webp", fallback: "/phone-slides/slide-4.jpg", alt: "Confirmação de lançamentos financeiros no WhatsApp" },
-  { id: 5, src: "/phone-slides/slide-5.webp", fallback: "/phone-slides/slide-5.jpg", alt: "Controle de gastos pelo WhatsApp com a FÊH" },
-];
-
-function getOffset(slideIndex: number, activeIndex: number, total: number): number {
-  let offset = slideIndex - activeIndex;
-  if (offset > total / 2) offset -= total;
-  if (offset < -total / 2) offset += total;
-  return offset;
-}
-
-function phoneStyle(offset: number) {
-  const distance = Math.abs(offset);
-  const scale = distance === 0 ? 1 : distance === 1 ? 0.78 : 0.62;
-  const translateX = offset * 132;
-  const zIndex = 10 - distance;
-
-  return {
-    transform: `translate3d(${translateX}px, 0, 0) scale(${scale})`,
-    zIndex,
-  };
-}
-
-function IPhoneMockup({
-  src,
-  fallback,
-  alt,
-  offset,
-  instant,
-  fadingIn,
-}: {
-  src: string;
-  fallback: string;
-  alt: string;
-  offset: number;
-  instant: boolean;
-  fadingIn: boolean;
-}) {
-  const distance = Math.abs(offset);
-  const targetOpacity = distance === 0 ? 1 : distance === 1 ? 0.55 : 0.3;
-  const contentOpacity = fadingIn ? 0 : targetOpacity;
-  const isCenter = distance === 0;
-
-  const transition = instant ? "none" : `opacity ${TRANSITION_MS}ms ${EASING}`;
-
-  return (
-    <div className="relative h-full w-full">
-      <div
-        className="relative h-full w-full overflow-hidden"
-        style={{
-          borderRadius: 40,
-          opacity: contentOpacity,
-          transition,
-        }}
-      >
-        <picture>
-          <source srcSet={src} type="image/webp" />
-          <img
-            src={fallback}
-            alt={alt}
-            draggable={false}
-            decoding="async"
-            loading={isCenter ? "eager" : "lazy"}
-            className="block h-full w-full object-cover object-top"
-            style={{
-              borderRadius: 40,
-              imageRendering: "auto",
-              WebkitBackfaceVisibility: "hidden",
-              backfaceVisibility: "hidden",
-              transform: isCenter ? "translateZ(0)" : undefined,
-            }}
-          />
-        </picture>
-      </div>
-    </div>
-  );
-}
+import { useState } from "react";
+import { ArrowRight, Mic, ShieldCheck, TrendingUp, Tag } from "lucide-react";
+import { FaWhatsapp } from "react-icons/fa";
+import PhoneChat from "@/components/PhoneChat";
+import Reveal from "@/components/Reveal";
+import { AUTH_URL, WHATSAPP_URL } from "@/lib/site";
 
 export default function HeroSection() {
-  const [current, setCurrent] = useState(2);
-  const [animating, setAnimating] = useState(false);
-  const [instantSlides, setInstantSlides] = useState<Set<number>>(new Set());
-  const [fadingInSlides, setFadingInSlides] = useState<Set<number>>(new Set());
-  const timer = useRef<ReturnType<typeof setInterval> | null>(null);
-
-  const total = slides.length;
-
-  const goTo = useCallback(
-    (idx: number) => {
-      if (animating || idx === current) return;
-
-      const wrapping = new Set<number>();
-      slides.forEach((slide, slideIndex) => {
-        const prevOffset = getOffset(slideIndex, current, total);
-        const nextOffset = getOffset(slideIndex, idx, total);
-        if (Math.abs(nextOffset - prevOffset) > 2) {
-          wrapping.add(slide.id);
-        }
-      });
-
-      if (wrapping.size > 0) {
-        setInstantSlides(wrapping);
-        setFadingInSlides(wrapping);
-        requestAnimationFrame(() => {
-          setCurrent(idx);
-          setAnimating(true);
-          requestAnimationFrame(() => {
-            setInstantSlides(new Set());
-            requestAnimationFrame(() => {
-              setFadingInSlides(new Set());
-            });
-          });
-        });
-      } else {
-        setCurrent(idx);
-        setAnimating(true);
-      }
-
-      setTimeout(() => setAnimating(false), TRANSITION_MS + 50);
-    },
-    [animating, current, total],
-  );
-
-  useEffect(() => {
-    if (animating) return;
-
-    timer.current = setInterval(() => {
-      goTo((current + 1) % total);
-    }, AUTOPLAY_MS);
-
-    return () => {
-      if (timer.current) clearInterval(timer.current);
-    };
-  }, [current, animating, goTo, total]);
-
-  const prev = (current - 1 + total) % total;
-  const next = (current + 1) % total;
+  const [category, setCategory] = useState<string | null>(null);
 
   return (
-    <section id="hero" className="pt-24 pb-16 bg-white text-center px-4">
-      <div className="max-w-5xl mx-auto">
-        <div className="mb-8">
-          <a
-            href={AUTH_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="bg-purple-700 hover:bg-purple-800 text-white font-semibold px-8 py-3.5 rounded-lg text-base transition-colors inline-block"
-          >
-            Começar agora
-          </a>
+    <section
+      id="topo"
+      className="relative overflow-hidden bg-gradient-to-b from-brand-50 via-white to-white pb-20 pt-28 sm:pt-32 lg:pb-28"
+    >
+      <div className="bg-grid pointer-events-none absolute inset-0" aria-hidden />
+      <div
+        className="pointer-events-none absolute -right-40 top-10 h-[34rem] w-[34rem] rounded-full bg-brand-300/30 blur-3xl"
+        aria-hidden
+      />
+      <div
+        className="pointer-events-none absolute -left-40 top-64 h-[26rem] w-[26rem] rounded-full bg-fuchsia-300/20 blur-3xl"
+        aria-hidden
+      />
+
+      <div className="relative mx-auto grid max-w-6xl items-center gap-14 px-5 sm:px-8 lg:grid-cols-[1.1fr_0.9fr]">
+        <div>
+          <Reveal>
+            <span className="inline-flex items-center gap-2 rounded-full border border-brand-200 bg-white/80 px-3.5 py-1.5 text-xs font-semibold text-brand-700 shadow-soft backdrop-blur">
+              <FaWhatsapp className="text-[#25d366]" size={14} />
+              Sua assistente financeira direto no WhatsApp
+            </span>
+          </Reveal>
+
+          <Reveal delay={0.08}>
+            <h1 className="mt-6 text-[2.5rem] font-extrabold leading-[1.05] tracking-tight text-brand-950 sm:text-5xl lg:text-[3.6rem]">
+              Controle seu dinheiro <span className="text-gradient">só mandando uma mensagem.</span>
+            </h1>
+          </Reveal>
+
+          <Reveal delay={0.16}>
+            <p className="mt-6 max-w-xl text-lg leading-relaxed text-slate-600">
+              Conheça a <strong className="font-bold text-brand-700">FÊH</strong>, sua amiga financeira.
+              Ela entende texto ou áudio, registra cada gasto, organiza tudo por categoria e mostra
+              seu saldo em tempo real. <strong className="font-semibold text-slate-800">24 horas por dia.</strong>
+            </p>
+          </Reveal>
+
+          <Reveal delay={0.24}>
+            <div className="mt-9 flex flex-col gap-3 sm:flex-row sm:items-center">
+              <a
+                href={AUTH_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group inline-flex items-center justify-center gap-2 rounded-full bg-brand-600 px-8 py-4 text-base font-semibold text-white shadow-lift transition hover:-translate-y-0.5 hover:bg-brand-700"
+                data-testid="hero-cta"
+              >
+                Começar agora
+                <ArrowRight size={18} className="transition group-hover:translate-x-1" />
+              </a>
+              <a
+                href={WHATSAPP_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center justify-center gap-2 rounded-full border border-brand-200 bg-white px-7 py-4 text-base font-semibold text-brand-700 transition hover:border-brand-400 hover:bg-brand-50"
+                data-testid="hero-whatsapp"
+              >
+                <FaWhatsapp size={18} className="text-[#25d366]" />
+                Falar com a Féh
+              </a>
+            </div>
+          </Reveal>
+
+          <Reveal delay={0.32}>
+            <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-3 text-sm font-medium text-slate-600">
+              <li className="flex items-center gap-2">
+                <Mic size={16} className="text-brand-600" /> Texto ou áudio
+              </li>
+              <li className="flex items-center gap-2">
+                <ShieldCheck size={16} className="text-brand-600" /> Não acessa sua conta bancária
+              </li>
+              <li className="flex items-center gap-2">
+                <TrendingUp size={16} className="text-brand-600" /> Sem instalar app
+              </li>
+            </ul>
+          </Reveal>
         </div>
 
-        <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black mb-3 leading-tight">
-          <span style={{ color: "#9333EA", fontStyle: "italic" }}>Tenha a FÊH, sua amiga financeira.</span>
-        </h1>
-        <p className="text-3xl sm:text-4xl lg:text-5xl font-black text-gray-900 mb-6 leading-tight">
-          Cuidando do seu dinheiro 24h por dia.
-        </p>
-        <p className="text-lg sm:text-xl font-bold text-gray-900 mb-14 leading-snug">
-          <span style={{ color: "#9333EA" }}>Controle</span>
-          {" "}total do seu{" "}
-          <span style={{ color: "#9333EA" }}>dinheiro</span>
-          , sem esforço
-          <br />
-          e direto pelo{" "}
-          <span style={{ color: "#9333EA", fontWeight: 900 }}>WhatsApp.</span>
-        </p>
+        <Reveal delay={0.2} y={40} className="relative">
+          <div className="relative mx-auto w-fit">
+            <div className="absolute inset-x-6 -bottom-6 top-12 rounded-[3rem] bg-gradient-to-b from-brand-500 to-brand-800 opacity-25 blur-2xl" aria-hidden />
+            <div className="relative z-10">
+              <PhoneChat onCategorize={setCategory} />
+            </div>
 
-        <div
-          className="relative mx-auto mb-12 flex items-center justify-center"
-          style={{ height: 560, maxWidth: 1024, userSelect: "none" }}
-        >
-          <button
-            type="button"
-            onClick={() => goTo(prev)}
-            className="absolute left-0 z-30 flex h-10 w-10 items-center justify-center rounded-full border border-gray-200/80 bg-white/90 text-xl backdrop-blur-sm transition-shadow hover:shadow-md"
-            style={{ color: "#7B2FBE", boxShadow: "0 1px 6px rgba(0,0,0,0.06)" }}
-            aria-label="anterior"
-          >
-            ‹
-          </button>
+            {/* Cards ficam ATRÁS do celular, aparecendo só pelas laterais (não cobrem a conversa) */}
+            <div className="absolute right-[calc(100%-46px)] top-24 z-0 hidden animate-float rounded-2xl border border-brand-100 bg-white/95 py-3 pl-4 pr-12 shadow-lift backdrop-blur sm:block">
+              <div className="flex items-center gap-2 text-[11px] font-semibold text-slate-500">
+                <TrendingUp size={14} className="text-emerald-500" /> Saldo do mês
+              </div>
+              <div className="mt-0.5 whitespace-nowrap text-lg font-extrabold text-brand-950">R$ 3.865,15</div>
+            </div>
 
-          <div
-            className="relative flex items-center justify-center"
-            style={{
-              width: "100%",
-              maxWidth: 900,
-              height: 520,
-              background:
-                "radial-gradient(ellipse 72% 58% at 50% 52%, rgba(238, 244, 252, 0.9) 0%, rgba(255, 255, 255, 0) 72%)",
-            }}
-          >
-            {slides.map((slide, slideIndex) => {
-              const offset = getOffset(slideIndex, current, total);
-              if (Math.abs(offset) > 2) return null;
-
-              const style = phoneStyle(offset);
-              const instant = instantSlides.has(slide.id);
-
-              return (
-                <div
-                  key={slide.id}
-                  className="absolute"
-                  style={{
-                    width: 268,
-                    height: 546,
-                    left: "50%",
-                    top: "50%",
-                    marginLeft: -134,
-                    marginTop: -273,
-                    transition: instant
-                      ? "none"
-                      : `transform ${TRANSITION_MS}ms ${EASING}`,
-                    pointerEvents: offset === 0 ? "auto" : "none",
-                    ...style,
-                  }}
-                >
-                  <IPhoneMockup
-                    src={slide.src}
-                    fallback={slide.fallback}
-                    alt={slide.alt}
-                    offset={offset}
-                    instant={instant}
-                    fadingIn={fadingInSlides.has(slide.id)}
-                  />
-                </div>
-              );
-            })}
+            <div
+              className="absolute bottom-28 left-[calc(100%-46px)] z-0 hidden animate-float rounded-2xl border border-brand-100 bg-white/95 py-3 pl-12 pr-4 shadow-lift backdrop-blur sm:block"
+              style={{ animationDelay: "1.5s" }}
+            >
+              <div className="flex items-center gap-2 text-[11px] font-semibold text-slate-500">
+                <Tag size={14} className="text-brand-600" /> Categorizado
+              </div>
+              <div className="mt-0.5 whitespace-nowrap text-sm font-bold text-brand-950">{category ?? "Aguardando lançamento…"}</div>
+            </div>
           </div>
-
-          <button
-            type="button"
-            onClick={() => goTo(next)}
-            className="absolute right-0 z-30 flex h-10 w-10 items-center justify-center rounded-full border border-gray-200/80 bg-white/90 text-xl backdrop-blur-sm transition-shadow hover:shadow-md"
-            style={{ color: "#7B2FBE", boxShadow: "0 1px 6px rgba(0,0,0,0.06)" }}
-            aria-label="próximo"
-          >
-            ›
-          </button>
-        </div>
-
-        <div className="flex justify-center gap-2 mb-10">
-          {slides.map((_, i) => (
-            <button
-              key={i}
-              type="button"
-              onClick={() => goTo(i)}
-              className="border-none p-0 cursor-pointer"
-              style={{
-                width: i === current ? 24 : 8,
-                height: 8,
-                borderRadius: 4,
-                background: i === current ? "#7B2FBE" : "#d1d5db",
-                transition: `width ${TRANSITION_MS}ms ${EASING}, background-color 400ms ease`,
-              }}
-              aria-label={`slide ${i + 1}`}
-            />
-          ))}
-        </div>
-
-        <a
-          href={AUTH_URL}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="bg-purple-700 hover:bg-purple-800 text-white font-semibold px-12 py-4 rounded-lg text-lg transition-colors inline-block"
-        >
-          Começar agora
-        </a>
+        </Reveal>
       </div>
     </section>
   );

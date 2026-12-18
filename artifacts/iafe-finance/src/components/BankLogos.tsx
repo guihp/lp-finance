@@ -1,31 +1,32 @@
 const banks = [
-  { name: "neon", style: { color: "#00C7B1", fontWeight: 800, letterSpacing: "-0.02em" } },
-  { name: "CAIXA", style: { color: "#006E9C", fontWeight: 800, letterSpacing: "0.05em" } },
-  { name: "C6BANK", style: { color: "#1a1a1a", fontWeight: 700 } },
-  { name: "Nu", style: { color: "#820AD1", fontWeight: 800, fontSize: "1.4em" } },
-  { name: "inter", style: { color: "#FF7A00", fontWeight: 700, letterSpacing: "0.02em" } },
-  { name: "Itaú", style: { color: "#EC7000", fontWeight: 800 } },
-  { name: "Bradesco", style: { color: "#CC092F", fontWeight: 700 } },
+  { name: "neon", color: "#00C7B1", cls: "font-extrabold tracking-tight" },
+  { name: "CAIXA", color: "#006E9C", cls: "font-extrabold tracking-wider" },
+  { name: "C6 BANK", color: "#1a1a1a", cls: "font-bold" },
+  { name: "Nubank", color: "#820AD1", cls: "font-extrabold" },
+  { name: "inter", color: "#FF7A00", cls: "font-bold" },
+  { name: "Itaú", color: "#EC7000", cls: "font-extrabold" },
+  { name: "Bradesco", color: "#CC092F", cls: "font-bold" },
 ];
 
-const allBanks = [...banks, ...banks];
+const loop = [...banks, ...banks];
 
 export default function BankLogos() {
   return (
-    <section className="bg-white py-12 border-y border-gray-100">
-      <div className="text-center mb-6">
-        <p className="text-gray-400 text-sm font-medium uppercase tracking-widest">Compatível com os principais bancos</p>
-      </div>
-      <div className="overflow-hidden relative">
-        <div className="flex animate-marquee whitespace-nowrap gap-12" style={{ width: "max-content" }}>
-          {allBanks.map((bank, i) => (
-            <div key={i} className="flex-shrink-0 flex items-center px-6" data-testid={`bank-logo-${i}`}>
-              <span
-                style={{ fontSize: "1.5rem", lineHeight: 1, ...bank.style }}
-              >
-                {bank.name}
-              </span>
-            </div>
+    <section className="border-y border-brand-100/70 bg-white py-10" aria-label="Contas e bancos">
+      <p className="mb-6 text-center text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">
+        Registre gastos de qualquer conta ou banco
+      </p>
+      <div className="relative overflow-hidden [mask-image:linear-gradient(to_right,transparent,#000_12%,#000_88%,transparent)]">
+        <div className="flex w-max animate-marquee items-center gap-16 px-8">
+          {loop.map((b, i) => (
+            <span
+              key={i}
+              className={`select-none text-2xl opacity-80 grayscale transition hover:opacity-100 hover:grayscale-0 ${b.cls}`}
+              style={{ color: b.color }}
+              data-testid={`bank-logo-${i}`}
+            >
+              {b.name}
+            </span>
           ))}
         </div>
       </div>
